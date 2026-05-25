@@ -1,0 +1,819 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Examen Tripulante de Cabina</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0a1628;
+    --deep: #0d1f3c;
+    --blue: #1a3a6b;
+    --sky: #2563eb;
+    --gold: #f59e0b;
+    --gold-light: #fbbf24;
+    --white: #f8fafc;
+    --muted: #94a3b8;
+    --correct: #10b981;
+    --wrong: #ef4444;
+    --card: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--navy);
+    color: var(--white);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  /* Fondo animado */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(37,99,235,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(245,158,11,0.08) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Estrellas/partículas decorativas */
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: white;
+    border-radius: 50%;
+    opacity: 0;
+    animation: twinkle var(--dur, 4s) var(--delay, 0s) infinite;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0; transform: scale(1); }
+    50% { opacity: var(--op, 0.4); transform: scale(1.5); }
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 720px;
+  }
+
+  /* PANTALLA INICIO */
+  #screen-start {
+    text-align: center;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(245,158,11,0.15);
+    border: 1px solid rgba(245,158,11,0.3);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 28px;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    line-height: 1.1;
+    margin-bottom: 16px;
+    letter-spacing: -0.02em;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--gold-light);
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.6;
+    max-width: 480px;
+    margin: 0 auto 40px;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 24px;
+    text-align: center;
+  }
+  .stat-pill .num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem;
+    color: var(--gold);
+    display: block;
+  }
+  .stat-pill .lbl {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--sky), #1d4ed8);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    padding: 16px 48px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 24px rgba(37,99,235,0.4);
+    letter-spacing: 0.02em;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(37,99,235,0.5);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  /* PANTALLA QUIZ */
+  #screen-quiz { display: none; animation: fadeUp 0.4s ease both; }
+
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+  }
+
+  .q-counter {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .q-counter span { color: var(--white); font-weight: 600; }
+
+  .timer-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(245,158,11,0.1);
+    border: 1px solid rgba(245,158,11,0.25);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--gold);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    margin-bottom: 36px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--sky), var(--gold));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+
+  .category-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--sky);
+    margin-bottom: 12px;
+  }
+
+  .question-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.1rem, 3vw, 1.4rem);
+    line-height: 1.45;
+    margin-bottom: 28px;
+    color: var(--white);
+  }
+
+  .options-grid {
+    display: grid;
+    gap: 12px;
+  }
+
+  .option-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    text-align: left;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .option-btn:hover:not(:disabled) {
+    background: rgba(37,99,235,0.15);
+    border-color: rgba(37,99,235,0.4);
+    transform: translateX(4px);
+  }
+  .option-btn .letter {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .option-btn.correct {
+    background: rgba(16,185,129,0.15);
+    border-color: rgba(16,185,129,0.5);
+  }
+  .option-btn.correct .letter {
+    background: var(--correct);
+    border-color: var(--correct);
+    color: white;
+  }
+  .option-btn.wrong {
+    background: rgba(239,68,68,0.1);
+    border-color: rgba(239,68,68,0.4);
+  }
+  .option-btn.wrong .letter {
+    background: var(--wrong);
+    border-color: var(--wrong);
+    color: white;
+  }
+  .option-btn:disabled { cursor: default; }
+
+  .explanation-box {
+    margin-top: 20px;
+    padding: 16px 20px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    display: none;
+    animation: fadeUp 0.3s ease both;
+  }
+  .explanation-box.show { display: block; }
+  .explanation-box.correct-exp {
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.3);
+    color: #6ee7b7;
+  }
+  .explanation-box.wrong-exp {
+    background: rgba(239,68,68,0.08);
+    border: 1px solid rgba(239,68,68,0.3);
+    color: #fca5a5;
+  }
+
+  .next-btn {
+    margin-top: 24px;
+    width: 100%;
+    background: linear-gradient(135deg, var(--sky), #1d4ed8);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    padding: 15px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: none;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(37,99,235,0.3);
+  }
+  .next-btn.show { display: block; animation: fadeUp 0.3s ease both; }
+  .next-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(37,99,235,0.4); }
+
+  /* PANTALLA RESULTADO */
+  #screen-result { display: none; animation: fadeUp 0.5s ease both; text-align: center; }
+
+  .result-icon {
+    font-size: 4rem;
+    margin-bottom: 16px;
+    display: block;
+    animation: bounceIn 0.6s ease both;
+  }
+  @keyframes bounceIn {
+    0% { transform: scale(0); opacity: 0; }
+    60% { transform: scale(1.2); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .score-circle {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 3px solid var(--gold);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 28px;
+    background: rgba(245,158,11,0.08);
+    box-shadow: 0 0 40px rgba(245,158,11,0.2);
+  }
+  .score-circle .score-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.5rem;
+    color: var(--gold);
+    line-height: 1;
+  }
+  .score-circle .score-total {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .result-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem;
+    margin-bottom: 10px;
+  }
+  .result-msg {
+    color: var(--muted);
+    font-size: 0.95rem;
+    max-width: 400px;
+    margin: 0 auto 32px;
+    line-height: 1.6;
+  }
+
+  .result-breakdown {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 32px;
+    text-align: left;
+  }
+  .breakdown-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .breakdown-card .bc-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .breakdown-card .bc-val {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem;
+    color: var(--white);
+  }
+  .breakdown-card.green .bc-val { color: var(--correct); }
+  .breakdown-card.red .bc-val { color: var(--wrong); }
+
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 14px;
+    padding: 14px 32px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-right: 12px;
+  }
+  .btn-secondary:hover { border-color: var(--white); color: var(--white); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 32px 0;
+  }
+
+  .plane-icon {
+    display: inline-block;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-8px) rotate(5deg); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Estrellas decorativas -->
+<div class="stars" id="stars"></div>
+
+<div class="wrapper">
+
+  <!-- PANTALLA INICIO -->
+  <div id="screen-start">
+    <div class="badge">✈️ Tripulante de Cabina · Módulo 3 & 4</div>
+    <h1>Examen de<br><em>Principios del Vuelo</em></h1>
+    <p class="subtitle">20 preguntas de opción múltiple sobre aeronaves, fuerzas del vuelo, instrumentos y fases operativas. Tienes 25 minutos.</p>
+    <div class="stats-row">
+      <div class="stat-pill"><span class="num">20</span><span class="lbl">Preguntas</span></div>
+      <div class="stat-pill"><span class="num">25'</span><span class="lbl">Tiempo</span></div>
+      <div class="stat-pill"><span class="num">70%</span><span class="lbl">Para aprobar</span></div>
+    </div>
+    <button class="btn-primary" onclick="startQuiz()">Comenzar Examen →</button>
+  </div>
+
+  <!-- PANTALLA QUIZ -->
+  <div id="screen-quiz">
+    <div class="quiz-header">
+      <div class="q-counter">Pregunta <span id="q-num">1</span> de 20</div>
+      <div class="timer-wrap">⏱ <span id="timer">25:00</span></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="category-tag" id="cat-tag"></div>
+    <div class="question-text" id="question-text"></div>
+    <div class="options-grid" id="options-grid"></div>
+    <div class="explanation-box" id="exp-box"></div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">Siguiente pregunta →</button>
+  </div>
+
+  <!-- PANTALLA RESULTADO -->
+  <div id="screen-result">
+    <span class="result-icon" id="result-icon"></span>
+    <div class="score-circle">
+      <span class="score-num" id="score-num">0</span>
+      <span class="score-total">de 20</span>
+    </div>
+    <h2 class="result-title" id="result-title"></h2>
+    <p class="result-msg" id="result-msg"></p>
+    <div class="result-breakdown">
+      <div class="breakdown-card green">
+        <div class="bc-label">✓ Correctas</div>
+        <div class="bc-val" id="r-correct">0</div>
+      </div>
+      <div class="breakdown-card red">
+        <div class="bc-label">✗ Incorrectas</div>
+        <div class="bc-val" id="r-wrong">0</div>
+      </div>
+      <div class="breakdown-card">
+        <div class="bc-label">⏱ Tiempo usado</div>
+        <div class="bc-val" id="r-time">—</div>
+      </div>
+      <div class="breakdown-card">
+        <div class="bc-label">📊 Calificación</div>
+        <div class="bc-val" id="r-pct">—</div>
+      </div>
+    </div>
+    <div>
+      <button class="btn-secondary" onclick="reviewMode()">Ver respuestas</button>
+      <button class="btn-primary" onclick="restartQuiz()">Volver a intentar</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  {
+    cat: "Principio de Bernoulli",
+    q: "Según el Principio de Bernoulli, ¿qué ocurre con la presión del aire cuando este se mueve más rápido?",
+    opts: ["La presión aumenta", "La presión disminuye", "La presión se mantiene igual", "La presión varía según la altitud"],
+    ans: 1,
+    exp: "Bernoulli establece que a mayor velocidad del flujo de aire, menor es su presión. Esto es clave para entender cómo las alas generan sustentación."
+  },
+  {
+    cat: "Las 4 Fuerzas del Vuelo",
+    q: "¿Cuál de las siguientes NO es una de las cuatro fuerzas principales que actúan sobre un avión en vuelo?",
+    opts: ["Sustentación (Lift)", "Empuje (Thrust)", "Fricción (Friction)", "Resistencia (Drag)"],
+    ans: 2,
+    exp: "Las cuatro fuerzas son: Sustentación, Peso, Empuje y Resistencia. La fricción no es una de las fuerzas principales del vuelo."
+  },
+  {
+    cat: "Las 4 Fuerzas del Vuelo",
+    q: "¿Qué fuerza se opone directamente al movimiento del avión en el aire?",
+    opts: ["Sustentación", "Peso", "Empuje", "Resistencia (Drag)"],
+    ans: 3,
+    exp: "La Resistencia o Drag es la fuerza aerodinámica que se opone al movimiento hacia adelante del avión."
+  },
+  {
+    cat: "Las 4 Fuerzas del Vuelo",
+    q: "¿Cuándo se dice que un avión mantiene vuelo estable?",
+    opts: ["Cuando el empuje supera la resistencia", "Cuando las cuatro fuerzas están equilibradas", "Cuando la sustentación supera al peso", "Cuando los motores operan a máxima potencia"],
+    ans: 1,
+    exp: "El vuelo estable ocurre cuando las cuatro fuerzas (Sustentación=Peso y Empuje=Resistencia) están en equilibrio."
+  },
+  {
+    cat: "Partes de la Aeronave",
+    q: "¿Qué parte del avión es responsable de generar la sustentación?",
+    opts: ["Fuselaje", "Empenaje", "Alas", "Tren de aterrizaje"],
+    ans: 2,
+    exp: "Las alas son las superficies aerodinámicas diseñadas para generar sustentación gracias a la diferencia de presión entre su parte superior e inferior."
+  },
+  {
+    cat: "Partes de la Aeronave",
+    q: "¿Cuál es la función principal del empenaje?",
+    opts: ["Generar empuje", "Alojar a los pasajeros", "Brindar estabilidad y control", "Absorber el impacto del aterrizaje"],
+    ans: 2,
+    exp: "El empenaje o cola del avión brinda estabilidad direccional y control, albergando el elevador y el timón de dirección."
+  },
+  {
+    cat: "Partes de la Aeronave",
+    q: "¿Qué parte del avión permite el desplazamiento en tierra y absorbe el impacto del aterrizaje?",
+    opts: ["Fuselaje", "Tren de aterrizaje", "Empenaje", "Flaps"],
+    ans: 1,
+    exp: "El tren de aterrizaje soporta el peso del avión en tierra y está diseñado para absorber las fuerzas del impacto durante el aterrizaje."
+  },
+  {
+    cat: "Tipos de Aeronaves",
+    q: "Un Airbus A320 y un Boeing 737 son ejemplos de qué tipo de aeronave comercial?",
+    opts: ["Fuselaje Ancho (Wide-body)", "Fuselaje Estrecho (Narrow-body)", "Aeronave regional", "Aeronave de carga"],
+    ans: 1,
+    exp: "El A320 y el B737 son aviones de fuselaje estrecho (narrow-body) con un solo pasillo central."
+  },
+  {
+    cat: "Tipos de Aeronaves",
+    q: "¿Cuántos pasillos tiene un avión de fuselaje ancho (Wide-body)?",
+    opts: ["Uno", "Dos", "Tres", "Varía según la aerolínea"],
+    ans: 1,
+    exp: "Los aviones Wide-body tienen dos pasillos. Ejemplos: Boeing 777 y Airbus A350."
+  },
+  {
+    cat: "Peso y Balance",
+    q: "Como tripulante de cabina, ¿cuál de las siguientes acciones es INCORRECTA respecto al peso y balance?",
+    opts: ["Verificar la correcta ubicación del equipaje de mano", "Respetar la asignación de asientos", "Cambiar pasajeros de lugar por comodidad sin autorización", "Reportar irregularidades al comandante"],
+    ans: 2,
+    exp: "Cambiar pasajeros sin autorización puede alterar el Centro de Gravedad (CG) y comprometer la seguridad del vuelo. Siempre se requiere autorización."
+  },
+  {
+    cat: "Ejes de la Aeronave",
+    q: "El movimiento de inclinación de las alas (banking) corresponde al eje:",
+    opts: ["Eje Lateral (Pitch)", "Eje Vertical (Yaw)", "Eje Longitudinal (Roll)", "Eje Transversal"],
+    ans: 2,
+    exp: "El Roll o Alabeo ocurre sobre el Eje Longitudinal y produce la inclinación lateral de las alas."
+  },
+  {
+    cat: "Ejes de la Aeronave",
+    q: "¿Qué movimiento describe el 'Pitch' de un avión?",
+    opts: ["Movimiento de la cola izquierda o derecha", "Inclinación lateral de las alas", "Subir o bajar el morro del avión", "Rotación sobre su eje central"],
+    ans: 2,
+    exp: "El Pitch o Cabeceo ocurre sobre el Eje Lateral y mueve el morro del avión hacia arriba o hacia abajo."
+  },
+  {
+    cat: "Ejes de la Aeronave",
+    q: "¿Qué superficie de control primaria controla el Yaw (Guiñada)?",
+    opts: ["Alerones", "Elevador", "Timón de dirección", "Flaps"],
+    ans: 2,
+    exp: "El timón de dirección (rudder) controla el movimiento Yaw, que es el giro de la nariz del avión hacia izquierda o derecha."
+  },
+  {
+    cat: "Superficies de Control",
+    q: "¿Cuál es la función de los Flaps y Slats?",
+    opts: ["Controlar el alabeo en crucero", "Reducir la sustentación para frenar", "Aumentar la sustentación en despegues y aterrizajes", "Controlar la guiñada"],
+    ans: 2,
+    exp: "Los Flaps y Slats son superficies secundarias que aumentan la sustentación a bajas velocidades, esenciales durante el despegue y aterrizaje."
+  },
+  {
+    cat: "Superficies de Control",
+    q: "¿Para qué sirven los Spoilers o Aerofrenos?",
+    opts: ["Aumentar la velocidad", "Reducir la sustentación y ayudar a frenar", "Controlar el cabeceo", "Generar empuje adicional"],
+    ans: 1,
+    exp: "Los Spoilers reducen la sustentación y aumentan la resistencia, ayudando a desacelerar el avión tanto en aire como en tierra."
+  },
+  {
+    cat: "Instrumentos PFD",
+    q: "¿Qué instrumento del PFD indica la altitud del avión?",
+    opts: ["Velocímetro", "Variómetro", "Horizonte Artificial", "Altímetro"],
+    ans: 3,
+    exp: "El Altímetro muestra la altitud de la aeronave sobre el nivel del mar o sobre la presión de referencia configurada."
+  },
+  {
+    cat: "Instrumentos PFD",
+    q: "El Horizonte Artificial en el PFD sirve para:",
+    opts: ["Indicar la velocidad del viento", "Mostrar la posición del avión respecto al horizonte", "Medir la altitud", "Calcular el consumo de combustible"],
+    ans: 1,
+    exp: "El Horizonte Artificial muestra la actitud del avión (pitch y roll) respecto al horizonte real, fundamental para el vuelo instrumental."
+  },
+  {
+    cat: "Instrumentos PFD",
+    q: "¿Qué indica el Variómetro?",
+    opts: ["La velocidad horizontal", "Los ascensos y descensos (tasa de cambio de altitud)", "La dirección del vuelo", "La temperatura exterior"],
+    ans: 1,
+    exp: "El Variómetro o Indicador de Velocidad Vertical muestra la tasa a la que el avión está ascendiendo o descendiendo."
+  },
+  {
+    cat: "Fases del Vuelo",
+    q: "¿Cuáles son consideradas las fases más críticas de un vuelo?",
+    opts: ["Crucero y descenso", "Despegue y aterrizaje", "Rodaje y embarque", "Ascenso y aproximación"],
+    ans: 1,
+    exp: "El despegue y el aterrizaje son las fases más críticas porque requieren máxima atención, hay mayor carga de trabajo y los márgenes de error son menores."
+  },
+  {
+    cat: "Fases del Vuelo",
+    q: "¿Cuál es el orden correcto de las fases del vuelo?",
+    opts: [
+      "Despegue → Ascenso → Crucero → Descenso → Aproximación → Aterrizaje",
+      "Ascenso → Despegue → Crucero → Aterrizaje → Descenso",
+      "Despegue → Crucero → Ascenso → Descenso → Aterrizaje",
+      "Embarque → Despegue → Crucero → Aterrizaje → Rodaje a puerta"
+    ],
+    ans: 0,
+    exp: "La secuencia correcta incluye: Embarque → Rodaje → Despegue → Ascenso → Crucero → Descenso → Aproximación → Aterrizaje → Rodaje a puerta."
+  }
+];
+
+let currentQ = 0;
+let score = 0;
+let wrongCount = 0;
+let answered = [];
+let timerInterval = null;
+let startTime = null;
+let secondsLeft = 25 * 60;
+
+// Crear estrellas
+function createStars() {
+  const container = document.getElementById('stars');
+  for (let i = 0; i < 60; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    star.style.cssText = `
+      left: ${Math.random()*100}%;
+      top: ${Math.random()*100}%;
+      --dur: ${3+Math.random()*4}s;
+      --delay: ${Math.random()*5}s;
+      --op: ${0.2+Math.random()*0.4};
+      width: ${Math.random() > 0.7 ? 3 : 2}px;
+      height: ${Math.random() > 0.7 ? 3 : 2}px;
+    `;
+    container.appendChild(star);
+  }
+}
+
+function startQuiz() {
+  document.getElementById('screen-start').style.display = 'none';
+  document.getElementById('screen-quiz').style.display = 'block';
+  startTime = Date.now();
+  startTimer();
+  renderQuestion();
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    secondsLeft--;
+    const m = Math.floor(secondsLeft / 60);
+    const s = secondsLeft % 60;
+    document.getElementById('timer').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+    if (secondsLeft <= 0) {
+      clearInterval(timerInterval);
+      showResult();
+    }
+    if (secondsLeft <= 120) {
+      document.querySelector('.timer-wrap').style.borderColor = 'rgba(239,68,68,0.5)';
+      document.querySelector('.timer-wrap').style.color = '#ef4444';
+    }
+  }, 1000);
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  document.getElementById('q-num').textContent = currentQ + 1;
+  document.getElementById('progress-fill').style.width = `${(currentQ / questions.length) * 100}%`;
+  document.getElementById('cat-tag').textContent = `📋 ${q.cat}`;
+  document.getElementById('question-text').textContent = q.q;
+  document.getElementById('exp-box').className = 'explanation-box';
+  document.getElementById('exp-box').textContent = '';
+  document.getElementById('next-btn').className = 'next-btn';
+
+  const letters = ['A', 'B', 'C', 'D'];
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="letter">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(i);
+    grid.appendChild(btn);
+  });
+}
+
+function selectAnswer(idx) {
+  const q = questions[currentQ];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const expBox = document.getElementById('exp-box');
+  expBox.textContent = `💡 ${q.exp}`;
+
+  if (idx === q.ans) {
+    btns[idx].classList.add('correct');
+    score++;
+    expBox.className = 'explanation-box correct-exp show';
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[q.ans].classList.add('correct');
+    wrongCount++;
+    expBox.className = 'explanation-box wrong-exp show';
+  }
+
+  answered.push({ q: currentQ, chosen: idx, correct: idx === q.ans });
+  document.getElementById('next-btn').className = 'next-btn show';
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= questions.length) {
+    clearInterval(timerInterval);
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  document.getElementById('screen-quiz').style.display = 'none';
+  document.getElementById('screen-result').style.display = 'block';
+
+  const pct = Math.round((score / questions.length) * 100);
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const em = Math.floor(elapsed / 60);
+  const es = elapsed % 60;
+
+  document.getElementById('score-num').textContent = score;
+  document.getElementById('r-correct').textContent = score;
+  document.getElementById('r-wrong').textContent = wrongCount;
+  document.getElementById('r-time').textContent = `${em}m ${es}s`;
+  document.getElementById('r-pct').textContent = `${pct}%`;
+
+  if (pct >= 85) {
+    document.getElementById('result-icon').textContent = '🏆';
+    document.getElementById('result-title').textContent = '¡Excelente resultado!';
+    document.getElementById('result-msg').textContent = 'Dominas los principios del vuelo. Estás muy bien preparada para tu examen de tripulante de cabina.';
+  } else if (pct >= 70) {
+    document.getElementById('result-icon').textContent = '✈️';
+    document.getElementById('result-title').textContent = '¡Aprobado!';
+    document.getElementById('result-msg').textContent = 'Buen resultado. Repasa los temas donde fallaste y estarás lista para el examen oficial.';
+  } else {
+    document.getElementById('result-icon').textContent = '📚';
+    document.getElementById('result-title').textContent = 'Sigue estudiando';
+    document.getElementById('result-msg').textContent = 'Necesitas repasar el material. Revisa los capítulos 3 y 4 y vuelve a intentarlo. ¡Tú puedes!';
+  }
+}
+
+function restartQuiz() {
+  currentQ = 0; score = 0; wrongCount = 0; answered = [];
+  secondsLeft = 25 * 60;
+  document.getElementById('timer').textContent = '25:00';
+  document.querySelector('.timer-wrap').style.borderColor = '';
+  document.querySelector('.timer-wrap').style.color = '';
+  document.getElementById('screen-result').style.display = 'none';
+  document.getElementById('screen-start').style.display = 'block';
+}
+
+function reviewMode() {
+  alert('Función de revisión: en una futura versión podrás ver todas tus respuestas detalladas. Por ahora, vuelve a intentar el examen para practicar.');
+}
+
+createStars();
+</script>
+</body>
+</html>
